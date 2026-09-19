@@ -18,7 +18,7 @@
 
 use std::io::{self, Write};
 
-use super::{CSI, write_all};
+use crate::util::{CSI, write_all};
 
 /// Cursor movement.
 ///

@@ -278,7 +278,7 @@ macro_rules! define_mode {
 				&$standalone_self_var_name,
 				mut writer: W
 			) -> ::std::io::Result<()> {
-        		crate::cmds::write_all!(&mut writer, $($standalone_to_write),+);
+        		crate::util::write_all!(&mut writer, $($standalone_to_write),+);
 				
 				Ok(())
     		}
@@ -288,7 +288,7 @@ macro_rules! define_mode {
 				&$with_csi_self_var_name,
 				mut writer: W
 			) -> ::std::io::Result<()> {
-        		crate::cmds::write_all!(&mut writer, $($with_csi_to_write),+);
+        		crate::util::write_all!(&mut writer, $($with_csi_to_write),+);
 
 				Ok(())
     		}
@@ -298,7 +298,7 @@ macro_rules! define_mode {
 				&$with_semicolon_self_var_name,
 				mut writer: W
 			) -> ::std::io::Result<()> {
-        		crate::cmds::write_all!(&mut writer, $($with_semicolon_to_write),+);
+        		crate::util::write_all!(&mut writer, $($with_semicolon_to_write),+);
 
 				Ok(())
     		}
@@ -308,7 +308,7 @@ macro_rules! define_mode {
 				&$with_end_self_var_name,
 				mut writer: W
 			) -> ::std::io::Result<()> {
-        		crate::cmds::write_all!(&mut writer, $($with_end_to_write),+);
+        		crate::util::write_all!(&mut writer, $($with_end_to_write),+);
 
 				Ok(())
     		}

@@ -47,9 +47,6 @@ alternate_screen = ["any_cmds"]
 cursor_controls = ["any_cmds"]
 style = ["any_cmds"]
 
-erase_in_display_ext = ["erase_in_display"]
-erase_in_line_ext = ["erase_in_line"]
-
 erase_in_display = ["erase_functions"]
 erase_in_line = ["erase_functions"]
 erase_functions = ["any_cmds"]

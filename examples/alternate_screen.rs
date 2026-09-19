@@ -25,7 +25,7 @@ use std::{
 
 use chromoterm::{
 	screen::{ScreenControllerGuard, ScreenController},
-	CursorControls,
+	cursor::CursorControls,
 };
 
 fn main() -> Result<(), Box<dyn error::Error>> {

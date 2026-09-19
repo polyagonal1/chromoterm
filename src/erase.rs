@@ -23,6 +23,9 @@
 //! - [`ClearInDisplay`] – erase functions affecting the whole display.
 //! - [`ClearInLine`] – erase functions affecting just the current line.
 
+#[cfg(not(any(feature = "erase_in_display", feature = "erase_in_line")))]
+compile_error!("One of the erase_in_display or erase_in_line features must be enabled");
+
 use std::io::{self, Write};
 
 /// Clear the display. 
@@ -42,26 +45,28 @@ use std::io::{self, Write};
 /// [alternate screen]: crate::screen
 #[cfg(feature = "erase_in_display")]
 #[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display")))]
-pub trait ClearInDisplay {
+pub trait ClearInDisplay: Write {
 	/// Clears the whole display. 
 	/// 
 	/// This does not usually clear scrollback when in the main screen.
-	fn clear_screen(&mut self) -> io::Result<()>;
+	fn clear_screen(&mut self) -> io::Result<()> {
+		self.write_all(b"\x1b[2J")
+	}
 	
 	/// Clears from the cursor to the end of the display. 
 	/// 
 	/// This does not normally clear scrollback when in the main screen.
-	#[cfg(feature = "erase_in_display_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display_ext")))]
-	fn clear_from_cursor_to_end(&mut self) -> io::Result<()>;
+	fn clear_from_cursor_to_end(&mut self) -> io::Result<()> {
+		self.write_all(b"\x1b[0J")
+	}
 	
 	/// Clears from the start of the display to the cursor. 
 	/// 
 	/// Like [`ClearInDisplay::clear_from_cursor_to_end`], this does not
 	/// normally clear scrollback when in the main screen.
-	#[cfg(feature = "erase_in_display_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display_ext")))]
-	fn clear_from_start_to_cursor(&mut self) -> io::Result<()>;
+	fn clear_from_start_to_cursor(&mut self) -> io::Result<()> {
+		self.write_all(b"\x1b[1J")
+	}
 }
 
 /// Clear the line. 
@@ -71,55 +76,26 @@ pub trait ClearInDisplay {
 /// clear everything, just re-render a specific line.
 #[cfg(feature = "erase_in_line")]
 #[cfg_attr(docsrs, doc(cfg(feature = "erase_in_line")))]
-// ISSUE: Any additions to these traits, including those in other modules is a
-// breaking change
-pub trait ClearInLine {
+pub trait ClearInLine: Write {
 	/// Clears the line the cursor is currently on.
-	fn clear_line(&mut self) -> io::Result<()>;
-
-	/// Clears from the cursor to the end of the line the cursor is on.
-	#[cfg(feature = "erase_in_line_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_line_ext")))]
-	fn clear_from_cursor_to_line_end(&mut self) -> io::Result<()>;
-
-	/// Clears from the start of the line the cursor is on to the cursor.
-	#[cfg(feature = "erase_in_line_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_line_ext")))]
-	fn clear_from_line_start_to_cursor(&mut self) -> io::Result<()>;
-}
-
-#[cfg(feature = "erase_in_display")]
-impl<W: Write> ClearInDisplay for W {
-	fn clear_screen(&mut self) -> io::Result<()> {
-		self.write_all(b"\x1b[2J")
-	}
-
-	#[cfg(feature = "erase_in_display_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display_ext")))]
-	fn clear_from_cursor_to_end(&mut self) -> io::Result<()> {
-		self.write_all(b"\x1b[0J")
-	}
-
-	#[cfg(feature = "erase_in_display_ext")]
-	#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display_ext")))]
-	fn clear_from_start_to_cursor(&mut self) -> io::Result<()> {
-		self.write_all(b"\x1b[1J")
-	}
-}
-
-#[cfg(feature = "erase_in_line")]
-impl<W: Write> ClearInLine for W {
 	fn clear_line(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[2K")
 	}
 
-	#[cfg(feature = "erase_in_line_ext")]
+
+	/// Clears from the cursor to the end of the line the cursor is on.
 	fn clear_from_cursor_to_line_end(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[0K")
 	}
 
-	#[cfg(feature = "erase_in_line_ext")]
+	/// Clears from the start of the line the cursor is on to the cursor.
 	fn clear_from_line_start_to_cursor(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[1K")
 	}
 }
+
+#[cfg(feature = "erase_in_display")]
+impl<W: Write> ClearInDisplay for W {}
+
+#[cfg(feature = "erase_in_line")]
+impl<W: Write> ClearInLine for W {}

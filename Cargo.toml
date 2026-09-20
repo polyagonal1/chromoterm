@@ -38,18 +38,15 @@ rustix = { version = "1", features = ["stdio", "termios", "std"], optional = tru
 
 [features]
 nightly = []
-any_cmds = []
 
 raw_mode = ["rustix"]
 window_size = ["rustix"]
 
-alternate_screen = ["any_cmds"]
-cursor_controls = ["any_cmds"]
-style = ["any_cmds"]
+alternate_screen = []
+cursor_controls = []
+style = []
 
-erase_in_display = ["erase_functions"]
-erase_in_line = ["erase_functions"]
-erase_functions = ["any_cmds"]
+erase_functions = []
 
 
 [[example]]

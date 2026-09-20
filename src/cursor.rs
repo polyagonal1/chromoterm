@@ -25,67 +25,51 @@ use crate::util::{CSI, write_all};
 /// This trait has methods which allow the cursor to be moved more expressively
 /// by the program than it would be otherwise. It is automatically implemented
 /// for any type implementing [`Write`].
-// See comment in erase.rs about future compatibility
+///
+/// Internally, the default implementation writes [ANSI escape codes] to the 
+/// writer. Because of this, this will not actually move any cursor for non-tty
+/// writers, like [`Vec<T>`], just write the escape code.
+///
+/// Note: This implementation of [`CursorControls`] does not attempt to do any
+/// buffering so if you use these methods directly on a [`File`][std::fs::File]
+/// for example, there may be more system calls than you might like. To fix 
+/// this, you can use a [`BufWriter`][io::BufWriter].
+///
+/// [ANSI escape codes]: <https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797>
 pub trait CursorControls {
+	/// Provides the [`Write`] implementation that is used by the 
+	/// implementations of the provided methods of this trait. 
+	/// 
+	/// This is used instead of making `Write` a trait bound on 
+	/// [`CursorControls`] to allow wrapper types wrapping a writer with a 
+	/// custom `CursorControls` implementation (to track cursor position, etc) 
+	/// to not have to implement `Write`. This is because, currently, any 
+	/// writer is tied to the blanket implementation of `CursorControls` 
+	/// provided in this module.
+	/// 
+	/// A cleaner solution would be to use specialisation but that feature 
+	/// isn't yet stable (or sound when used with lifetimes). When it is sound 
+	/// and stable however, a solution using specialisation could be released 
+	/// in a later major release of this crate.
+	fn writer(&mut self) -> impl Write;
+	
 	/// Moves the cursor to the top-left corner of the screen.
 	///
 	/// This is the same as doing <code>[go_to_pos](0, 0)</code>.
 	///
 	/// [go_to_pos]: CursorControls::go_to_pos
-	fn go_to_home(&mut self) -> io::Result<()>;
+	fn go_to_home(&mut self) -> io::Result<()> {
+		self.writer().write_all(b"\x1b[H")
+	}
 
 	/// Moves the cursor to the specified line and column.
 	///
 	/// The `line` and `column` arguments are 0-based. This means a position of
 	/// (0, 0) is the top-left corner of the terminal.
-	fn go_to_pos(&mut self, line: u16, column: u16) -> io::Result<()>;
-
-	/// Moves the cursor `n` lines up.
-	fn move_up(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor `n` lines down.
-	fn move_down(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor `n` columns right.
-	fn move_right(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor `n` columns left.
-	fn move_left(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor to the start of the `n`th line down from the cursor.
-	fn go_to_next_line(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor to the start of the `n`th line up from the cursor.
-	fn go_to_prev_line(&mut self, n: u16) -> io::Result<()>;
-
-	/// Moves the cursor to the specified column.
-	fn go_to_column(&mut self, n: u16) -> io::Result<()>;
-}
-
-/// Implement cursor movements for any writer
-///
-/// Internally, this implementation writes [ANSI escape codes] to the writer.
-/// Because of this, this will not actually move any cursor for non-tty
-/// writers, like [`Vec<T>`], just write the escape code.
-///
-/// Note: This implementation of `CursorControls` does not attempt to do any
-/// buffering so if you use these methods directly on a [`File`][std::fs::File]
-/// for example, there will be at least one (but possibly more) system calls
-/// for each method call.
-///
-/// [ANSI escape codes]: <https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797>
-impl<T> CursorControls for T
-where
-	T: Write
-{
-	fn go_to_home(&mut self) -> io::Result<()> {
-		self.write_all(b"\x1b[H")
-	}
-
 	fn go_to_pos(&mut self, line: u16, column: u16) -> io::Result<()> {
 		// the actual escape code used for this is 1-based, not 0-based, so we
 		// have to add 1 to the values provided
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			line + 1,
 			b";",
@@ -96,8 +80,9 @@ where
 		Ok(())
 	}
 
+	/// Moves the cursor `n` lines up.
 	fn move_up(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"A",
@@ -106,8 +91,9 @@ where
 		Ok(())
 	}
 
+	/// Moves the cursor `n` lines down.
 	fn move_down(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"B",
@@ -116,9 +102,9 @@ where
 		Ok(())
 	}
 
-	/// Moves the cursor right by `n` columns
+	/// Moves the cursor `n` columns right.
 	fn move_right(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"C",
@@ -127,9 +113,9 @@ where
 		Ok(())
 	}
 
-	/// Moves the cursor left by `n` columns
+	/// Moves the cursor `n` columns left.
 	fn move_left(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"D",
@@ -138,9 +124,9 @@ where
 		Ok(())
 	}
 
-	/// Moves the cursor to the start of the line, then moves it `n` lines down
+	/// Moves the cursor to the start of the `n`th line down from the cursor.
 	fn go_to_next_line(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"E",
@@ -149,9 +135,9 @@ where
 		Ok(())
 	}
 
-	/// Moves the cursor to the start of the line, then moves it `n` lines up
+	/// Moves the cursor to the start of the `n`th line up from the cursor.
 	fn go_to_prev_line(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"F"
@@ -160,9 +146,9 @@ where
 		Ok(())
 	}
 
-	/// Moves the cursor to the `n`th column
+	/// Moves the cursor to the specified column.
 	fn go_to_column(&mut self, n: u16) -> io::Result<()> {
-		write_all!(self,
+		write_all!(&mut self.writer(),
 			CSI,
 			n,
 			b"G"
@@ -172,54 +158,18 @@ where
 	}
 }
 
+
+impl<W: Write> CursorControls for W {
+	fn writer(&mut self) -> impl Write {
+		self
+	}
+}
+
 #[cfg(test)]
 mod cursor_controls_tests {
 	use super::CursorControls;
 
-	use std::{
-		ascii::EscapeDefault,
-		slice::Iter,
-		io::{self, Write},
-	};
-
-	struct Escaper<'a> {
-		main_iter: Iter<'a, u8>,
-		byte_iter: Option<EscapeDefault>,
-	}
-
-	impl<'a> Iterator for Escaper<'a> {
-		type Item = char;
-
-		fn next(&mut self) -> Option<Self::Item> {
-			match &mut self.byte_iter {
-				Some(escape_default) => match escape_default.next() {
-					Some(byte) => return Some(byte as char),
-					// byte_iter is Some(empty_iter)
-					None => (),
-				},
-				// byte_iter is None
-				None => ()
-			}
-
-			match self.main_iter.next() {
-				Some(unescaped_byte) => {
-					self.byte_iter = Some(unescaped_byte.escape_ascii());
-
-					self.next()
-				},
-				None => None,
-			}
-		}
-	}
-
-	fn escape_buf(buf: &[u8]) -> String {
-		let escaper = Escaper {
-			main_iter: buf.iter(),
-			byte_iter: None,
-		};
-
-		escaper.collect()
-	}
+	use std::io::{self, Write};
 
 	#[test]
 	fn test_go_to_home() -> io::Result<()> {
@@ -244,7 +194,7 @@ mod cursor_controls_tests {
 
 		buf.write_all(b"world")?;
 
-		eprintln!("buf = {}", escape_buf(&*buf));
+		eprintln!("buf = {}", buf.escape_ascii());
 		assert_eq!(buf, b"\x1b[1;1Hhello\x1b[6;3Hworld");
 
 		Ok(())

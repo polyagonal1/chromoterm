@@ -23,9 +23,6 @@
 //! - [`ClearInDisplay`] – erase functions affecting the whole display.
 //! - [`ClearInLine`] – erase functions affecting just the current line.
 
-#[cfg(not(any(feature = "erase_in_display", feature = "erase_in_line")))]
-compile_error!("One of the erase_in_display or erase_in_line features must be enabled");
-
 use std::io::{self, Write};
 
 /// Clear the display. 
@@ -43,8 +40,6 @@ use std::io::{self, Write};
 /// trait.
 ///
 /// [alternate screen]: crate::screen
-#[cfg(feature = "erase_in_display")]
-#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_display")))]
 pub trait ClearInDisplay: Write {
 	/// Clears the whole display. 
 	/// 
@@ -74,8 +69,6 @@ pub trait ClearInDisplay: Write {
 /// This allows you to clear (erase) in the current line. This would be used in 
 /// things like loading bars when in the main screen when you don't want to 
 /// clear everything, just re-render a specific line.
-#[cfg(feature = "erase_in_line")]
-#[cfg_attr(docsrs, doc(cfg(feature = "erase_in_line")))]
 pub trait ClearInLine: Write {
 	/// Clears the line the cursor is currently on.
 	fn clear_line(&mut self) -> io::Result<()> {
@@ -94,8 +87,6 @@ pub trait ClearInLine: Write {
 	}
 }
 
-#[cfg(feature = "erase_in_display")]
 impl<W: Write> ClearInDisplay for W {}
 
-#[cfg(feature = "erase_in_line")]
 impl<W: Write> ClearInLine for W {}

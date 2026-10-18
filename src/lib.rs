@@ -34,7 +34,7 @@ pub mod terminal_mode;
 pub mod winsize;
 
 #[cfg(feature = "raw_mode")]
-pub use terminal_mode::raw;
+pub mod raw;
 
 #[cfg(feature = "erase_functions")]
 #[cfg_attr(docsrs, doc(cfg(feature = "erase_functions")))]

@@ -1,0 +1,2 @@
+[target.'cfg(true)']
+runner = "target/debug/test_runner"

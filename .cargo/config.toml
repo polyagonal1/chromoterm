@@ -1,0 +1,4 @@
+[alias]
+test-with-runner = "test --config ./.cargo/test_runner.toml"
+test-wr = "test-with-runner"
+twr = "test-wr"

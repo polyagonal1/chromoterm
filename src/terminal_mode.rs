@@ -16,46 +16,105 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>
 */
 
-//! Set terminal attributes and raw mode
+//! Set terminal attributes and raw mode.
+//!
+//! Internally, this uses the [termios](c-termios) API provided by the
+//! operating system. (Also part of the POSIX spec [here](posix-termios)).
+//!
+//! # Terminal attributes
+//!
+//! Assuming a POSIX-like OS, a TTY (terminal) has *attributes*. They could be
+//! considered as program-controllable 'settings' if you like. These define how
+//! the terminal behaves. There are also different categories of terminal
+//! attributes. One category is output modes and defines how standard output
+//! (stdout) behaves. One of the attributes (flags) in output modes is `OCRNL`
+//! which controls if the terminal maps carriage returns to newlines or not.
 //! 
-//! Assuming a POSIX-like OS, a TTY (terminal) has *attributes*. These define 
-//! how the terminal behaves. There are also different categories of terminal 
-//! attributes. One category is output modes and defines how standard output 
-//! (stdout) behaves. One of the attributes (flags) in output modes is `OCRNL` 
-//! which controls if the terminal maps carriage returns to newlines or not. 
+//! There are other categories and many more attributes, but it would be
+//! useless listing them all here since this API (currently) does not allow for
+//! manually tuning these flags, only checking if the flags consist of raw mode
+//! or not.
+//!
+//! ## Raw mode
 //! 
-//! There are other categories and many more attributes. (See 
-//! [this section of the POSIX spec](posix-termios) and [this man page](c-termios) 
-//! for more info.)
+//! Certain combinations of these attributes make a terminal in 'raw mode'. The
+//! affects of raw mode is documented in [`crate::raw`]. You can see the exact
+//! flags setting raw mode sets and removes [here](cfmakeraw-impl).
+//!
+//! When you start a program, you can assume that raw mode is disabled and the
+//! terminal behaves normally. This means programs which change terminal
+//! settings to something other than canonical mode have a responsibility to
+//! set terminal mode back to what it was originally. This is enforced in
+//! [`crate::raw`] but when using the functions in this module, you have to
+//! handle it yourself.
 //! 
-//! Certain combinations of these attributes make a terminal in 'raw mode'. The 
-//! affects of raw mode is documented in [`raw`]. You can see the exact flags 
-//! setting raw mode sets and removes [here](cfmakeraw-impl).
-//! 
-//! Currently, this API does not allow for manually tuning these flags, but it 
-//! may be considered in the future.
-//! 
-//! [posix-termios]: <https://pubs.opengroup.org/onlinepubs/9799919799/>
+//! [posix-termios]: <https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap11.html#tag_11_02_01>
 //! [c-termios]: <https://man7.org/linux/man-pages/man3/termios.3.html>
-//! [cfmakeraw-impl]: <https://man7.org/linux/man-pages/man3/termios.3.html#:~:text=termios_p-,CS8;>
+//! [cfmakeraw-impl]: <https://man7.org/linux/man-pages/man3/termios.3.html#:~:text=Raw%20mode,CS8;>
+//!
+//! # Getting/setting the currently set terminal attributes
+//! To get the terminal attributes that are currently set on a TTY, you can use
+//! [`TerminalMode::get_mode_of_fd`].
+//! ```standalone_crate
+//! use std::io;
+//! use chromoterm::terminal_mode::TerminalMode;
+//!
+//! let current_mode = TerminalMode::get_mode_of_fd(io::stdout())?;
+//!
+//! println!("{}", current_mode.is_raw());
+//!
+//! # Ok::<(), io::Error>(())
+//! ```
+//!
+//! To set terminal attributes to something different, you can use the
+//! [`set_terminal_mode_of_fd`] function.
+//! ```standalone_crate
+//! # use std::io;
+//! use chromoterm::terminal_mode::{TerminalMode, set_terminal_mode_of_fd};
+//!
+//! let original_mode = TerminalMode::get_mode_of_fd(io::stdout())?;
+//!
+//! let mut raw_mode = original_mode.clone();
+//! raw_mode.make_raw();
+//!
+//! set_terminal_mode_of_fd(io::stdout(), &raw_mode)?;
+//!
+//! let current_mode = TerminalMode::get_mode_of_fd(io::stdout())?;
+//! assert!(current_mode.is_raw());
+//!
+//! set_terminal_mode_of_fd(io::stdout(), &original_mode)?;
+//!
+//! # Ok::<(), io::Error>(())
+//! ```
+//!
+//! ## Redirection behaviour
+//! The TTY can be referred to using the file descriptors of stdin, stdout,
+//! or stderr normally. Assuming none of them have been redirected, then
+//! they should all point to same TTY device and getting/setting attributes
+//! with stdin, has the same affect on stdout and stderr.
+//!
+//! If however, stdout *was* redirected to something else, attempting to
+//! get/set terminal mode on stdout would fail with the OS error code of
+//! `ENOTTY` (the fd was not a TTY).
+//!
+//! If all the stdio file descriptors (stdin, stdout, and stderr) are all
+//! redirected, you can also open the `/dev/tty` file and use its fd.
+//! `/dev/tty` directly refers to the controlling terminal of the current
+//! process.
 
-use rustix::{
-	fd::BorrowedFd,
-	termios::{OptionalActions, Termios, tcgetattr, tcsetattr},
-};
 use std::{
 	io,
 	os::fd::AsFd,
 };
 
-use sys::{retry_on_nonfatal, try_get_tty_fd};
-
-mod sys;
-mod error;
-#[cfg(feature = "raw_mode")]
-pub mod raw;
-
-pub use error::AccessModeError;
+use rustix::{
+	io::retry_on_intr,
+	termios::{
+		InputModes, LocalModes,
+		OptionalActions, OutputModes,
+		Termios, tcgetattr, tcsetattr,
+	},
+};
 
 /// Terminal attributes. See [the module documentation][`self`] for more info.
 #[derive(Debug, Clone)]
@@ -64,36 +123,17 @@ pub struct TerminalMode {
 }
 
 impl TerminalMode {
-	/// Attempts to find the file descriptor of the tty (terminal) and get its 
-	/// current attributes.
-	/// 
-	/// This first tries stdin, then stdout, then stderr in that order and if 
-	/// setting terminal mode on all of them fails with `ENOTTY` or `EBADF`, 
-	/// it returns [`AccessModeError::CouldNotFindTty`]
-	pub fn get_current<'a>() -> Result<(Self, BorrowedFd<'a>), AccessModeError> {
-		let tty_fd = try_get_tty_fd().ok_or(AccessModeError::CouldNotFindTty)?;
-
-		Ok((Self::get_mode_of_fd(tty_fd)?, tty_fd))
-	}
-	
-	/// Gets the terminal attributes of the specified file descriptor. 
+	/// Gets the terminal attributes of the TTY that the specified file
+	/// descriptor refers to.
 	///
-	/// The TTY can be referred to using the file descriptors of stdin, stdout, 
-	/// or stderr normally; but if, for example, stdout was redirected to a 
-	/// file, attempting to set terminal mode on stdout would fail with the OS 
-	/// error code of `ENOTTY` (the fd was not a terminal). 
-	/// 
-	/// Since [`TerminalMode::get_current`] tries stdin, stdout, and stderr, this 
-	/// won't normally be an issue but if all of those are redirected to 
-	/// something other than a terminal and you have a different fd referencing 
-	/// a terminal that you want to use instead, or you want direct control 
-	/// over the order stdin, stdout, and stderr are tried, this function can 
-	/// be useful.
+	/// If the file descriptor provided (stdout for example), has been
+	/// redircted to something else like a file, this fails with the os error
+	/// code of `ENOTTY`.
 	pub fn get_mode_of_fd<Fd: AsFd>(tty_fd: Fd) -> io::Result<Self> {
 		let fd = tty_fd.as_fd();
 		
 		Ok(Self {
-			termios: retry_on_nonfatal(|| tcgetattr(fd))?,
+			termios: retry_on_intr(|| tcgetattr(fd))?,
 		})
 	}
 	
@@ -101,20 +141,47 @@ impl TerminalMode {
 	pub fn make_raw(&mut self) {
 		self.termios.make_raw()
 	}
-}
-
-/// Attempts to find the fd of the terminal, then set its attributes to 
-/// `terminal_mode`.
-pub fn set_terminal_mode(terminal_mode: &TerminalMode) -> Result<(), AccessModeError> {
-	let tty_fd = try_get_tty_fd().ok_or(AccessModeError::CouldNotFindTty)?;
 	
-	Ok(set_terminal_mode_of_fd(tty_fd, terminal_mode)?)
+	/// Tries to infer whether `self` has raw mode enabled
+	pub fn is_raw(&self) -> bool {
+		// Flags set by cfmakeraw:
+		// https://man7.org/linux/man-pages/man3/termios.3.html#:~:text=Raw%20mode,CS8;
+		
+		if self.termios.input_modes.intersects(
+			InputModes::PARMRK
+			| InputModes::ISTRIP
+			| InputModes::INLCR
+			| InputModes::IGNCR
+			| InputModes::ICRNL
+			| InputModes::IXON
+		) {
+			return false
+		}
+		
+		if self.termios.output_modes.intersects(
+			OutputModes::OPOST
+		) {
+			return false
+		}
+		
+		if self.termios.local_modes.intersects(
+			LocalModes::ECHO
+			| LocalModes::ECHONL
+			| LocalModes::ICANON
+			| LocalModes::ISIG
+			| LocalModes::IEXTEN
+		) {
+			return false
+		}
+		
+		true
+	}
 }
 
-/// Sets the terminal attributes of `fd` to `mode`.
+/// Sets the terminal attributes of the TTY refered to by `fd` to `mode`.
 pub fn set_terminal_mode_of_fd<Fd: AsFd>(fd: Fd, mode: &TerminalMode) -> io::Result<()> {
 	let fd = fd.as_fd();
-	Ok(retry_on_nonfatal(
+	Ok(retry_on_intr(
 		|| tcsetattr(fd, OptionalActions::Now, &mode.termios)
 	)?)
 }

@@ -117,7 +117,7 @@ use std::{
 
 use rustix::{stdio, termios::isatty};
 
-use crate::terminal_mode::{TerminalMode, set_terminal_mode_of_fd};
+use crate::terminal_mode::{TerminalMode, set_terminal_mode, OptionalActions};
 
 mod error;
 
@@ -190,7 +190,7 @@ impl<'tty> RawTerminal<'tty> {
 	}
 
 	fn disable_raw_mode_inner(&self) -> io::Result<()> {
-		set_terminal_mode_of_fd(&self.fd, &self.original_mode)
+		set_terminal_mode(&self.fd, &self.original_mode, Some(OptionalActions::Drain))
 	}
 }
 
@@ -273,7 +273,7 @@ fn enable_raw_mode_with_fd_inner<'tty>(fd: TtyFd<'tty>) -> io::Result<RawTermina
 	let mut raw_mode = old_mode.clone();
 	raw_mode.make_raw();
 
-	set_terminal_mode_of_fd(&fd, &raw_mode)?;
+	set_terminal_mode(&fd, &raw_mode, Some(OptionalActions::Drain))?;
 
 	Ok(RawTerminal {
 		original_mode: old_mode,

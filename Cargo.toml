@@ -38,7 +38,9 @@ lexical-write-integer = { version = "1", features = ["std"], default-features = 
 constcat = "0.6"
 rustix = { version = "1", features = ["stdio", "termios", "std"], optional = true }
 
-
+[dev-dependencies]
+bitflags = "2"
+rand = "0.10"
 
 [features]
 nightly = []

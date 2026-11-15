@@ -33,9 +33,6 @@ pub mod terminal_mode;
 #[cfg_attr(docsrs, doc(cfg(feature = "window_size")))]
 pub mod winsize;
 
-#[cfg(feature = "raw_mode")]
-pub mod raw;
-
 #[cfg(feature = "erase_functions")]
 #[cfg_attr(docsrs, doc(cfg(feature = "erase_functions")))]
 pub mod erase;

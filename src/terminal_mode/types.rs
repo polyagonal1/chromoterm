@@ -13,8 +13,7 @@ use std::fmt;
 
 use rustix::termios;
 
-/// Specifies optional actions to do before a [`super::set_terminal_mode`] call
-/// actually sets the terminal mode.
+/// Specifies optional actions to do before setting the terminal mode.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub enum OptionalActions {
 	/// `TCSADRAIN` – Wait until all output written to stdout has actually been

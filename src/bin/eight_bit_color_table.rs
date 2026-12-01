@@ -1,5 +1,6 @@
 use std::io::{self, Write};
 
+#[allow(unused)]
 use chromoterm::style::{
 	SetStyle,
 	general::{InverseColors, ResetInverseColors, Invisible},

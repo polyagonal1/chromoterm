@@ -27,7 +27,7 @@
 
 #[cfg(feature = "raw_mode")]
 #[cfg_attr(docsrs, doc(cfg(feature = "raw_mode")))]
-pub mod terminal_mode;
+pub mod termios;
 
 #[cfg(feature = "window_size")]
 #[cfg_attr(docsrs, doc(cfg(feature = "window_size")))]

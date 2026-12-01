@@ -32,6 +32,8 @@ impl<'a> AsFd for TtyFd<'a> {
 }
 
 pub fn get_tty_fd() -> io::Result<TtyFd<'static>> {
+	// note that the order that the stdio fds are checked is documented in terminal_mode_struct.rs
+	
 	let stdin = stdio::stdin();
 	if isatty(stdin) {
 		return Ok(TtyFd::Borrowed(stdin))
@@ -47,9 +49,7 @@ pub fn get_tty_fd() -> io::Result<TtyFd<'static>> {
 		return Ok(TtyFd::Borrowed(stderr))
 	}
 	
-	let dev_tty_file = fs::OpenOptions::new()
-		.read(true)
-		.open("/dev/tty")?;
+	let dev_tty_file = fs::File::open("/dev/tty")?;
 	
 	debug_assert!(isatty(dev_tty_file.as_fd()));
 	

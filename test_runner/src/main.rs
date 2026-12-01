@@ -45,10 +45,10 @@ fn main() -> Result<()> {
 		// pipe stdout output from the subprocess to the real stdout
 
 		let mut buf: [u8; 256] = [0; 256];
-		
+
 		let nread = reader.read(&mut buf)?;
 		let read = &buf[0..nread];
-		
+
 		stdout.write_all(read)?;
 	}
 }

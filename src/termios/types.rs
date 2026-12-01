@@ -17,10 +17,26 @@ use rustix::termios;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
 pub enum OptionalActions {
 	/// `TCSADRAIN` – Wait until all output written to stdout has actually been
-	/// transmitted to the terminal.
+	/// transmitted to the terminal before making the change.
+	///
+	/// This should be used when changing parameters that affect output. This
+	/// ensures that any output that has already been written to the terminal
+	/// uses the termios state that was active when it was written. This
+	/// does not matter so much when the program hasn't yet written any output
+	/// into stdout.
 	Drain,
-	/// `TCSAFLUSH` – Same as [`Self::Drain`] but also discards any input which
+
+	/// `TCSAFLUSH` – Same as `Self::Drain` but also discards any input which
 	/// the user has entered but the program has not yet read.
+	///
+	/// For example, if the terminal is currently in canonical mode (the normal
+	/// mode), input is accumulated into lines and sent when the user presses
+	/// enter. If the program changes termios state to noncanonical (raw) mode
+	/// while the user is still typing, all the input the user had typed gets
+	/// sent to the program and new input just gets sent as-is, without
+	/// line-buffering. However, if the program uses `TCSAFLUSH`, the input
+	/// that the user had typed just gets discarded and only new input gets
+	/// sent to the program as-is without line-buffering.
 	Flush,
 }
 
@@ -32,6 +48,7 @@ pub(super) trait FromInner: HasInner {
 	fn from_inner(inner: Self::Inner) -> Self;
 }
 
+#[allow(unused)]
 pub(super) trait IntoInner: HasInner {
 	fn into_inner(self) -> Self::Inner;
 }
@@ -839,6 +856,13 @@ impl core::ops::Index<SpecialCodeIndex> for SpecialCodes {
 	}
 }
 
+impl core::ops::IndexMut<SpecialCodeIndex> for SpecialCodes {
+	#[inline]
+	fn index_mut(&mut self, index: SpecialCodeIndex) -> &mut Self::Output {
+		&mut self.0[index.0]
+	}
+}
+
 impl fmt::Debug for SpecialCodes {
 	#[inline]
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -846,6 +870,9 @@ impl fmt::Debug for SpecialCodes {
 	}
 }
 
+// Despite being defined by `define_type!`, the bits of the integer do not
+// correspond to flags. Instead, each constant is a different number
+// representing a control character.
 define_type! {flags_only
 	pub struct SpecialCodeIndex {
 		VINTR;

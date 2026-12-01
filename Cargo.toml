@@ -39,7 +39,6 @@ constcat = "0.6"
 rustix = { version = "1", features = ["stdio", "termios", "std"], optional = true }
 
 [dev-dependencies]
-bitflags = "2"
 rand = "0.10"
 
 [features]
@@ -58,10 +57,6 @@ erase_functions = []
 [[example]]
 name = "alternate_screen"
 required-features = ["alternate_screen", "cursor_controls"]
-
-[[example]]
-name = "raw_mode"
-required-features = ["raw_mode"]
 
 
 [[bin]]

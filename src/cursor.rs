@@ -43,7 +43,7 @@ pub trait CursorControls {
 	/// This is used instead of making `Write` a trait bound on 
 	/// [`CursorControls`] to allow wrapper types wrapping a writer with a 
 	/// custom `CursorControls` implementation (to track cursor position, etc) 
-	/// to not have to implement `Write`. This is because, currently, any 
+	/// to not have to implement `Write`. This is because otherwise, any 
 	/// writer is tied to the blanket implementation of `CursorControls` 
 	/// provided in this module.
 	/// 

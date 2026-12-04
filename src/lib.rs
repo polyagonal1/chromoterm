@@ -25,8 +25,8 @@
 //! This crate does not currently support Windows, but I would like to add 
 //! support at some point in the future.
 
-#[cfg(feature = "raw_mode")]
-#[cfg_attr(docsrs, doc(cfg(feature = "raw_mode")))]
+#[cfg(feature = "terminal_mode")]
+#[cfg_attr(docsrs, doc(cfg(feature = "terminal_mode")))]
 pub mod termios;
 
 #[cfg(feature = "window_size")]

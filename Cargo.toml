@@ -44,7 +44,7 @@ rand = "0.10"
 [features]
 nightly = []
 
-raw_mode = ["rustix"]
+terminal_mode = ["rustix"]
 window_size = ["rustix"]
 
 alternate_screen = []
@@ -65,4 +65,4 @@ required-features = ["style"]
 
 [[bin]]
 name = "log_input"
-required-features = ["raw_mode"]
+required-features = ["terminal_mode"]

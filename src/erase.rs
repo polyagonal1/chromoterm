@@ -16,7 +16,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>
 */
 
-//! Erase terminal cells
+//! Erase terminal cells.
 //!
 //! This module provides 2 traits for dealing with erasure of the terminal
 //! screen:

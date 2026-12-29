@@ -25,7 +25,7 @@ use std::{
 
 use chromoterm::{
 	screen::{ScreenControllerGuard, ScreenController},
-	cursor::CursorControls,
+	cursor::{CursorControls, Position},
 };
 
 fn main() -> Result<(), Box<dyn error::Error>> {
@@ -42,7 +42,7 @@ fn main() -> Result<(), Box<dyn error::Error>> {
 		
 		// entering the alternate screen does not neccessarily place the cursor
 		// in the home position, so we move it there
-		guard.go_to_home()?;
+		guard.go_to(Position::home())?;
 
 		writeln!(guard, "We are now in the alternate screen.")?;
 		writeln!(guard, "You should not be able to see anything other than these 2 sentences in the terminal.")?;

@@ -18,10 +18,14 @@
 
 //! Defines ways to make colored text.
 
+use core::ascii::Char as AsciiChar;
+
+use crate::{format_u8, as_ascii};
 use super::define_mode;
 
 define_mode! {
 	DefaultFgColor: b"39"
+	
 	DefaultBgColor: b"49"
 }
 
@@ -105,7 +109,7 @@ pub mod standard_bright {
 // ====================== 256-Color ====================
 // =====================================================
 
-define_mode! {
+define_mode! {custom_impl
 	/// Foreground color based on a color id.
 	///
 	/// This struct sets the foreground color based on a color id which maps to 
@@ -119,11 +123,15 @@ define_mode! {
 	/// 
 	/// Not that all possible values of a `u8` are valid ids, since the ids are 
 	/// in the range `0..=255`, which is the range of a `u8`.
-	FgColor8Bit _(pub u8); {
-		standalone: |self| b"\x1b[38;5;", self.0, b"m";
-		with_csi: |self| b"\x1b[38;5;", self.0;
-		with_semicolon: |self| b";38;5;", self.0;
-		with_end: |self| b";38;5;", self.0, b"m";
+	FgColor8Bit(pub u8); {
+		MAX_LEN = 8;
+		write_to_buf = |self, buf| {
+			*buf.first_chunk_mut::<5>()
+				.expect("Buffer must be at least `MAX_LEN` bytes in length")
+			= *as_ascii!(b"38;5;");
+			
+			5 + format_u8(self.0, buf.split_at_mut(5).1)
+		}
 	}
 
 	/// Background color based on a color id. 
@@ -139,11 +147,15 @@ define_mode! {
 	/// The ids `8..=15` are the same as the standard bright colors.
 	/// The ids `16..=231` make a 6x6x6 color cube with 216 colors.
 	/// The ids `232..=255` is a greyscale from black to white in 24 steps. 
-	BgColor8Bit _(pub u8); {
-		standalone: |self| b"\x1b[48;5;", self.0, b"m";
-		with_csi: |self| b"\x1b[48;5;", self.0;
-		with_semicolon: |self| b";48;5;", self.0;
-		with_end: |self| b";48;5;", self.0, b"m";
+	BgColor8Bit(pub u8); {
+		MAX_LEN = 8;
+		write_to_buf = |self, buf| {
+			*buf.first_chunk_mut::<5>()
+				.expect("Buffer must be at least `MAX_LEN` bytes in length")
+			= *as_ascii!(b"48;5;");
+
+			5 + format_u8(self.0, buf.split_at_mut(5).1)
+		}
 	}
 }
 
@@ -151,18 +163,38 @@ define_mode! {
 // ====================== Truecolor ====================
 // =====================================================
 
-define_mode! {
+define_mode! {custom_impl
 	/// Sets the foreground color using an RGB value. 
 	///
 	/// This is not supported everywhere. You can try checking the `COLORTERM` 
 	/// environment variable for `truecolor` or `24bit` for support, but this 
 	/// may not necessarily be set even for terminals that do support 
 	/// truecolor and should not be considered a reliable method.
-	FgColorRgb _{ pub red: u8, pub green: u8, pub blue: u8 } {
-		standalone: |self| b"\x1b[38;2;", self.red, b";", self.green, b";", self.blue, b"m";
-		with_csi: |self| b"\x1b[38;2;", self.red, b";", self.green, b";", self.blue;
-		with_semicolon: |self| b";38;2;", self.red, b";", self.green, b";", self.blue;
-		with_end: |self| b";38;2;", self.red, b";", self.blue, b";", self.green, b"m";
+	FgColorRgb { pub red: u8, pub green: u8, pub blue: u8 } {
+		MAX_LEN = 17;
+		write_to_buf = |self, buf| {
+			debug_assert!(buf.len() >= Self::MAX_LEN);
+
+			*buf.first_chunk_mut::<5>()
+				.expect("Buffer must be at least `MAX_LEN` bytes in length")
+			= *as_ascii!(b"38;2;");
+
+			let mut bytes_written: usize = 5;
+
+			bytes_written += format_u8(self.red, buf.split_at_mut(bytes_written).1);
+
+			buf[bytes_written] = AsciiChar::Semicolon;
+			bytes_written += 1;
+
+			bytes_written += format_u8(self.green, buf.split_at_mut(bytes_written).1);
+
+			buf[bytes_written] = AsciiChar::Semicolon;
+			bytes_written += 1;
+
+			bytes_written += format_u8(self.blue, buf.split_at_mut(bytes_written).1);
+
+			bytes_written
+		}
 	}
 	
 	/// Sets the background color using an RGB value. 
@@ -171,10 +203,30 @@ define_mode! {
 	/// environment variable for `truecolor` or `24bit` for support, but this 
 	/// may not necessarily be set even for terminals that do support 
 	/// truecolor and should not be considered a reliable method.
-	BgColorRgb _{ pub red: u8, pub green: u8, pub blue: u8 } {
-		standalone: |self| b"\x1b[48;2;", self.red, b";", self.green, b";", self.blue, b"m";
-		with_csi: |self| b"\x1b[48;2;", self.red, b";", self.green, b";", self.blue;
-		with_semicolon: |self| b";48;2;", self.red, b";", self.green, b";", self.blue;
-		with_end: |self| b";48;2;", self.red, b";", self.blue, b";", self.green, b"m";
+	BgColorRgb { pub red: u8, pub green: u8, pub blue: u8 } {
+		MAX_LEN = 17;
+		write_to_buf = |self, buf| {
+			debug_assert!(buf.len() >= Self::MAX_LEN);
+
+			*buf.first_chunk_mut::<5>()
+				.expect("Buffer must be at least `MAX_LEN` bytes in length")
+			= *as_ascii!(b"48;2;");
+
+			let mut bytes_written: usize = 5;
+
+			bytes_written += format_u8(self.red, buf.split_at_mut(bytes_written).1);
+
+			buf[bytes_written] = AsciiChar::Semicolon;
+			bytes_written += 1;
+
+			bytes_written += format_u8(self.green, buf.split_at_mut(bytes_written).1);
+
+			buf[bytes_written] = AsciiChar::Semicolon;
+			bytes_written += 1;
+
+			bytes_written += format_u8(self.blue, buf.split_at_mut(bytes_written).1);
+
+			bytes_written
+		}
 	}
 }

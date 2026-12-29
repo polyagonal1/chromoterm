@@ -23,27 +23,23 @@ use super::define_mode;
 define_mode! {
 	/// Makes text bold
 	Bold: b"1"
-	
+
 	/// Makes the text appear fainter – the opposite of [`Bold`].
 	Faint: b"2"
-	
+
 	/// Makes the text italic.
 	Italic: b"3"
-	
+
 	/// Makes text blink.
 	Blinking: b"5"
-	
+
 	/// Swaps the foreground color and the background color.
 	InverseColors: b"7"
-	
+
 	/// Makes text invisible.
-	/// 
-	/// From my testing, this does not seem to affect the background color of 
-	/// the text: it has the same affect as setting the foreground color of the 
-	/// text to the background color of the text.
 	Invisible: b"8"
-	
-	/// Makes text have a line cutting through them horizontally.
+
+	/// Resets the effect of [`ResetStrikethrough`].
 	Strikethrough: b"9"
 }
 

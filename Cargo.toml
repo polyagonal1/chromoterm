@@ -34,16 +34,13 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
-lexical-write-integer = { version = "1", features = ["std"], default-features = false }
-constcat = "0.6"
-tinyvec = { version = "1", features = ["grab_spare_slice"] }
 rustix = { version = "1", features = ["stdio", "termios", "std"], optional = true }
 
 [dev-dependencies]
 rand = "0.10"
 
 [features]
-nightly = []
+unstable = []
 
 terminal_mode = ["rustix"]
 window_size = ["rustix"]

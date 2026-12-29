@@ -39,7 +39,7 @@ define_mode! {
 	/// Makes text invisible.
 	Invisible: b"8"
 
-	/// Resets the effect of [`ResetStrikethrough`].
+	/// Makes text have a line cutting through them horizontally.
 	Strikethrough: b"9"
 }
 
@@ -59,6 +59,6 @@ define_mode! {
 	/// Resets the effect of [`Invisible`].
 	Visible: b"28"
 
-	/// Resets the effect of [`ResetStrikethrough`].
+	/// Resets the effect of [`Strikethrough`].
 	ResetStrikethrough: b"29"
 }

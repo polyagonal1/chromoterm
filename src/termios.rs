@@ -306,7 +306,7 @@ pub use guarded::{
 ///   documentation for more info. 
 ///
 /// For guarded ones, you can set the optional actions used by the guard with 
-/// their [`set_optional_actions`][super::ModeGuardWithFd::set_optional_actions] 
+/// their [`set_optional_actions`][ModeGuardWithFd::set_optional_actions]
 /// method.
 #[derive(Clone)]
 pub struct TerminalMode {
@@ -328,10 +328,10 @@ pub struct TerminalMode {
 	/// between the computer and the terminal.
 	pub control_modes: ControlModes,
 
-	/// An array indexable by [`SpecialCodeIndex`][super::SpecialCodeIndex] 
-	/// where the index represents the special action (like deleting 
-	/// characters and words, suspending and killing the process, etc); and the 
-	/// value represents the byte to look for to do that action.
+	/// An array indexable by [`SpecialCodeIndex`] where the index represents
+	/// the special action (like deleting characters and words, suspending and
+	/// killing the process, etc); and the value represents the byte to look
+	/// for to do that action.
 	pub special_codes: SpecialCodes,
 }
 

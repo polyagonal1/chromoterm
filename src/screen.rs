@@ -183,6 +183,7 @@ impl<S: ScreenController> ScreenControllerGuard<S> {
 	}
 	
 	/// Returns whether the alternate screen is currently enabled or not.
+	#[inline]
 	pub fn is_alternate_screen_enabled(&self) -> bool {
 		self.alternate_screen_enabled
 	}

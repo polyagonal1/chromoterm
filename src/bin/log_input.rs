@@ -44,8 +44,6 @@ fn main() -> Result<(), Box<dyn error::Error>> {
 
 	let guard = new_mode.set_as_current(None)?;
 
-	dbg!(TerminalMode::get_current());
-
 	loop {
 		let mut buf: [u8; 1] = [0; 1];
 
@@ -65,8 +63,6 @@ fn main() -> Result<(), Box<dyn error::Error>> {
 	drop(guard);
 
 	let guard2 = new_mode.set_as_current(None)?;
-	dbg!(new_mode);
-	dbg!(TerminalMode::get_current());
 
 	loop {
 		let mut buf: [u8; 1] = [0; 1];

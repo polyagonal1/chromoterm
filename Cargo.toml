@@ -28,6 +28,9 @@ keywords = ["terminal", "cli"]
 categories = ["command-line-interface"]
 readme = "README.md"
 license = "GPL-3.0-or-later"
+exclude = [
+    "src/bin/*"
+]
 
 [package.metadata.docs.rs]
 all-features = true

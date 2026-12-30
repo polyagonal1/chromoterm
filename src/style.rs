@@ -1,3 +1,71 @@
+//! Utilities for styling text on the terminal.
+//!
+//! This crate generalises over any 'style' of text supported by terminals with
+//! the [`Style`] trait. The [`general`], [`colors`], and [`underlines`]
+//! submodules contain types which implement this trait. The `Style` trait is
+//! also automatically implemented by tuples of types that implement it for
+//! tuple sizes up to (and including) 12. This allows you to combine styles
+//! together.
+//!
+//! To turn a combination of styles into something actionable by the terminal,
+//! you have to convert it into a [`SetStyleCmd<S>`]. `S` can be any type
+//! implementing `Style`. Internally, This stores an escape code as an array of
+//! `u8`s which is then used to set the style. The length of the array is
+//! determined at compile time based on the maximum number of bytes the escape
+//! code could take up. Doing this requires both const traits and generic
+//! constant expressions, which are both nightly Rust features as of writing.
+//! Also, anything that uses `SetStyleCmd` seems to need to have the
+//! `generic_const_exprs` nightly feature enabled even if you are not using the
+//! feature directly otherwise you get a compiler error.
+//!
+//! To actually set the style, you can use the `.set_style()` method on any
+//! writer (that is a terminal), provided by the [`SetStyle`] trait. The next
+//! text you write to that terminal will be of that style. To reset the style
+//! back to the default, you can use [`ResetStyle`], which implements [`Style`].
+//! ```
+//! #![feature(generic_const_exprs)]
+//!
+//! use std::io::{self, Write};
+//! use chromoterm::style::{SetStyle, SetStyleCmd, general::Bold, ResetStyle};
+//!
+//! let mut stdout = io::stdout().lock();
+//!
+//! stdout.set_style(SetStyleCmd::new(Bold))?;
+//! stdout.write_all(b"In bold text\n")?;
+//! stdout.set_style(SetStyleCmd::new(ResetStyle))?;
+//! stdout.write_all(b"In normal text\n")?;
+//! #
+//! # io::Result::Ok(())
+//! ```
+//! This prints 'In bold text' in bold and 'In normal text' as normal, unstyled 
+//! text. 
+//! 
+//! Alternatively, you can use `SetStyleCmd<S>`'s `Display` implementation.
+//! ```
+//! # #![feature(generic_const_exprs)]
+//! #
+//! # use std::io::{self, Write};
+//! use chromoterm::style::{
+//!     SetStyle,
+//!     SetStyleCmd,
+//!     general::{Bold, ResetWeight},
+//!     colors::{DefaultBgColor, standard::*},
+//!     underlines::StraightUnderline,
+//! };
+//! 
+//! println!(
+//!     "{}Blue, bold text.{}\nBlue text with a cyan background.{}\nUnderlined, blue text.{}", 
+//!     SetStyleCmd::new((Bold, BlueFg)),
+//!     SetStyleCmd::new((ResetWeight, CyanBg)),
+//!     SetStyleCmd::new((DefaultBgColor, StraightUnderline)),
+//!     SetStyleCmd::reset_style(),
+//! );
+//! ```
+//! In the above example, tuples are used to combine styles together. 
+//! [`SetStyleCmd::reset_style()`] is a convenience function for 
+//! `SetStyleCmd::new(ResetStyle)`.
+
+
 use std::{
     io::{self, Write},
     fmt,
@@ -7,19 +75,6 @@ use std::{
 pub mod general;
 pub mod colors;
 pub mod underlines;
-
-#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq)]
-pub struct ResetStyle;
-
-const impl Style for ResetStyle {
-    const MAX_LEN: usize = 1;
-
-    #[inline]
-    fn write_to_buf(&self, buf: &mut [AsciiChar]) -> usize {
-        buf[0] = AsciiChar::Digit0;
-        1
-    }
-}
 
 macro_rules! define_mode {
 	(custom_impl $(
@@ -78,6 +133,10 @@ macro_rules! define_mode {
 
 use define_mode;
 
+define_mode! {
+    ResetStyle: b"0"
+}
+
 pub trait SetStyle {
     fn set_style<S: const Style>(
         &mut self,
@@ -113,8 +172,6 @@ where
         SetStyleCmd::new(style)
     }
 }
-
-// TODO: Write macro for `Style` impls
 
 macro_rules! impl_style {
     ($(

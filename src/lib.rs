@@ -57,18 +57,18 @@ macro_rules! as_ascii {
 }
 use as_ascii;
 
-pub use const_format::{format_u8, format_u16};
+use const_format::{format_u8, format_u16};
 
 /// Const function to format a `u16` into a buffer, supporting both const
 /// contexts and runtime contexts.
 ///
 /// # Licensing
-/// The implementation is a modified version of
-/// [lexical-core][https://github.com/Alexhuszagh/rust-lexical] (
-/// lexical-write-integer crate) and that crate is dual-licensed under either
-/// of the MIT license or the Apache-2.0 license and so this module, unlike the
-/// rest of the crate, is also dual-licensed under either of the MIT license or
-/// the Apache-2.0 license.
+/// The implementation is a modified version of the implementation in
+/// [lexical-core][<https://github.com/Alexhuszagh/rust-lexical>] (in the
+/// lexical-write-integer crate). lexical-core is dual-licenced under either
+/// of the MIT licence or the Apache-2.0 licence and so this module, unlike the
+/// rest of the crate, is also dual-licensed under either of the MIT licence or
+/// the Apache-2.0 licence.
 mod const_format {
 	use core::ascii::Char as AsciiChar;
 
@@ -83,7 +83,7 @@ mod const_format {
 		b'7', b'7', b'7', b'7', b'7', b'7', b'7', b'7', b'7', b'7',
 		b'8', b'8', b'8', b'8', b'8', b'8', b'8', b'8', b'8', b'8',
 		b'9', b'9', b'9', b'9', b'9', b'9', b'9', b'9', b'9', b'9',
-	].as_ascii().unwrap();
+	].as_ascii().expect("Must be valid ASCII");
 
 	const DIGIT_TO_BASE10_SECOND_DIGIT: [AsciiChar; 100] = *[
 		b'0', b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9',
@@ -96,7 +96,7 @@ mod const_format {
 		b'0', b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9',
 		b'0', b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9',
 		b'0', b'1', b'2', b'3', b'4', b'5', b'6', b'7', b'8', b'9',
-	].as_ascii().unwrap();
+	].as_ascii().expect("Must be valid ASCII");
 
 	#[inline(always)]
 	const fn digit_to_char_base10(digit: u32) -> AsciiChar {
@@ -111,7 +111,7 @@ mod const_format {
 		(*prod >> 32) as u32
 	}
 
-	pub const fn format_u8(n: u8, buffer: &mut [AsciiChar]) -> usize {
+	pub(crate) const fn format_u8(n: u8, buffer: &mut [AsciiChar]) -> usize {
 
 		let (buffer, _) = buffer.split_at_mut_checked(3)
 			.expect("Buffer size insufficient (length was less than 3).");
@@ -152,7 +152,7 @@ mod const_format {
 	/// Formats a `u16` into a buffer, using the jeaii algorithm, returning
 	/// the number of bytes written.
 	#[inline(always)]
-	pub const fn format_u16(n: u16, buffer: &mut [AsciiChar]) -> usize {
+	pub(crate) const fn format_u16(n: u16, buffer: &mut [AsciiChar]) -> usize {
 
 		let (buffer, _) = buffer.split_at_mut_checked(5)
 			.expect("Buffer size insufficient (length was less than 5).");

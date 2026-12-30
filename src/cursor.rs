@@ -222,7 +222,7 @@ define_cursor_cmd! {
 	}
     
     impl Default {
-        /// Same as [`Self::one()`]
+        /// Same as [`Self::start()`]
         Self::start
     }
 }

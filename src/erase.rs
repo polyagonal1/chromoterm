@@ -44,6 +44,7 @@ pub trait ClearInDisplay: Write {
 	/// Clears the whole display. 
 	/// 
 	/// This does not usually clear scrollback when in the main screen.
+	#[inline]
 	fn clear_screen(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[2J")
 	}
@@ -51,6 +52,7 @@ pub trait ClearInDisplay: Write {
 	/// Clears from the cursor to the end of the display. 
 	/// 
 	/// This does not normally clear scrollback when in the main screen.
+	#[inline]
 	fn clear_from_cursor_to_end(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[0J")
 	}
@@ -59,6 +61,7 @@ pub trait ClearInDisplay: Write {
 	/// 
 	/// Like [`ClearInDisplay::clear_from_cursor_to_end`], this does not
 	/// normally clear scrollback when in the main screen.
+	#[inline]
 	fn clear_from_start_to_cursor(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[1J")
 	}
@@ -71,17 +74,20 @@ pub trait ClearInDisplay: Write {
 /// clear everything, just re-render a specific line.
 pub trait ClearInLine: Write {
 	/// Clears the line the cursor is currently on.
+	#[inline]
 	fn clear_line(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[2K")
 	}
 
 
 	/// Clears from the cursor to the end of the line the cursor is on.
+	#[inline]
 	fn clear_from_cursor_to_line_end(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[0K")
 	}
 
 	/// Clears from the start of the line the cursor is on to the cursor.
+	#[inline]
 	fn clear_from_line_start_to_cursor(&mut self) -> io::Result<()> {
 		self.write_all(b"\x1b[1K")
 	}
